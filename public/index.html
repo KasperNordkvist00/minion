@@ -167,7 +167,7 @@ const WAVES=[['m','m'],['m','m','m','c'],['m','m','m','c','c','c'],['m','m','m',
 const ALLY=[null,null,'camp','grubs','herald','elder'],BONUS=[0,0,5,10,20,30];
 const WNAME=['2 melee minions','3 melee + a caster','a full wave + a jungle camp','a cannon wave + Voidgrubs','a super minion wave + Rift Herald','the Elder Dragon + a super minion wave'];
 const CATN={champ:'Champions',kit:'Kits',skin:'Skins',lore:'Lore',pro:'Pro play',game:'In-game'};
-const API='/api/scores',KD=window.KD,LAUNCH=Date.UTC(2026,10,25);
+const API='/api/scores',GAPI='/api/guesses',GMIN=20,GHALF=40,KD=window.KD,LAUNCH=Date.UTC(2026,10,25);
 const ALIAS={"T1 / SK Telecom T1":["T1","SKT","SKT T1","SK Telecom"],"DAMWON Gaming / DWG KIA":["Damwon","DWG","DK","DWG KIA","Dplus"],"EDward Gaming":["EDG","Edward"],"Invictus Gaming":["IG"],"FunPlus Phoenix":["FPX","FunPlus"],"Samsung Galaxy":["SSG"],"Samsung White":["SSW"],"Taipei Assassins":["TPA"],"G2 Esports":["G2"],"Cloud9":["C9"],"Team Liquid":["TL","Liquid"],"Gen.G":["GenG","GEN"],"Royal Never Give Up":["RNG"],"SK Telecom T1":["SKT"],"100 Thieves":["100T"],"DetonatioN FocusMe":["DFM"],"Top Esports":["TES"],"Flash Wolves":["FW"],"KT Rolster":["KT"],"MAD Lions":["MAD"],"Hanwha Life Esports":["HLE","Hanwha"],"CTBC Flying Oyster":["CFO"],"Bilibili Gaming":["BLG","Bilibili"],"Counter Logic Gaming":["CLG"],"JD Gaming":["JDG"],"LNG Esports":["LNG"],"Dplus Kia":["DK"],"Weibo Gaming":["WBG","Weibo"],"Anyone's Legend":["AL"],"Team Secret Whales":["TSW"],"Hong Kong Attitude":["HKA"],"Unicorns of Love.CIS":["UOL","Unicorns of Love"],"Oh My God":["OMG"],"ahq eSports Club":["AHQ"],"Baron Nashor":["Baron","Nashor"],"Rift Herald":["Herald","Shelly"],"Rift Scuttler":["Scuttle","Scuttle Crab","Scuttler"],"Blue Sentinel":["Blue","Blue Buff"],"Red Brambleback":["Red","Red Buff"],"Elder Dragon":["Elder"],"Ancient Krug":["Krug","Krugs"],"Crimson Raptor":["Raptor","Raptors"],"Greater Murk Wolf":["Wolf","Wolves","Murk Wolf"],"Voidgrubs":["Grubs","Void Grubs"],"Infernal Drake":["Infernal","Fire Drake"],"Ocean Drake":["Ocean","Water Drake"],"Mountain Drake":["Mountain","Earth Drake"],"Cloud Drake":["Cloud","Air Drake"],"Hextech Drake":["Hextech"],"Chemtech Drake":["Chemtech"],"Infinity Edge":["IE"],"Blade of the Ruined King":["BotRK","BORK"],"Rabadon's Deathcap":["Rabadon","Deathcap","Rabadons"],"Zhonya's Hourglass":["Zhonya","Zhonyas"],"Trinity Force":["Triforce"],"Lord Dominik's Regards":["LDR","Dominik"],"Youmuu's Ghostblade":["Youmuu","Youmuus"],"Guinsoo's Rageblade":["Guinsoo","Rageblade"],"Ionian Boots of Lucidity":["Lucidity Boots","Ionian Boots","Lucidity","CDR boots","Haste boots","Ionians"],"Mercury's Treads":["Mercs","Merc Treads","Mercury","Merc boots","Mercurys","MR boots","Tenacity boots"],"Plated Steelcaps":["Tabi","Ninja Tabi","Ninja Boots","Ninja","Steelcaps","Steel caps","Armor boots"],"Berserker's Greaves":["Zerkers","Berserkers","Berserker","Attack speed boots","AS boots"],"Sorcerer's Shoes":["Sorcs","Sorc Shoes","Sorcerers","Sorcerer","Magic pen boots","Mpen boots"],"Boots of Swiftness":["Swifties","Swiftness","Swiftness boots","Movespeed boots","MS boots"],"Boots":["Boots of Speed","Basic boots","Brown boots","Tier 1 boots"],"Teleport":["TP"],"Ignite":["Dot"],"Exhaust":["Exh","Exhaustion"],"Clairvoyance":["CV"],"Cleanse":["Purify"],"Ghost":["Haste"],"Mark":["Snowball","Mark Dash"],"Heal":["Summoner Heal"],"Liandry's Torment":["Liandry","Liandrys"],"Luden's Echo":["Ludens","Luden"],"Rylai's Crystal Scepter":["Rylai","Rylais"],"Warmog's Armor":["Warmog","Warmogs"],"Randuin's Omen":["Randuin","Randuins"],"Sterak's Gage":["Steraks","Sterak"],"Runaan's Hurricane":["Runaans","Hurricane"],"Statikk Shiv":["Shiv"],"Death's Dance":["DD","Deaths Dance"],"Guardian Angel":["GA"],"Banshee's Veil":["Banshee","Banshees"],"Spirit Visage":["Visage"],"Rod of Ages":["ROA"],"Dead Man's Plate":["Deadmans","Dead Mans"],"Black Cleaver":["Cleaver"],"Ravenous Hydra":["Hydra"],"Titanic Hydra":["Titanic"],"Morellonomicon":["Morello"],"Mejai's Soulstealer":["Mejai","Mejais"],"Nashor's Tooth":["Nashors"],"Locket of the Iron Solari":["Locket"],"Shurelya's Battlesong":["Shurelya","Shurelyas"]};
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/^the /,'').replace(/[^a-z0-9]/g,'');
 const CM=new Map(KD.champs.split('|').map(x=>{const i=x.lastIndexOf(':');return[x.slice(0,i),+x.slice(i+1)]}));
@@ -178,8 +178,13 @@ const DATA=KD.prompts.map(P=>{
   const list=P.a.map(([label,s,own])=>{const keys=[label,...(ALIAS[label]||[])];if(KD.extra[label])keys.push(...KD.extra[label]);if(label.includes(' / '))keys.push(...label.split(' / '));return{label,s,own,keys}});
   if(P.c==='lore')list.forEach(x=>{if(x.label.includes(' '))x.keys.push(...x.label.split(/[\s,]+/).filter(t=>t.length>=4&&!STOP.has(t.toLowerCase())&&!CHN.has(norm(t))))});
   if(P.c==='pro'||P.c==='game')list.forEach(x=>{if(x.label.includes(' / '))x.keys.push(...x.label.split(' / '))});
-  const n=list.length;list.forEach(x=>{const higher=list.filter(y=>y.s>x.s).length,eq=list.filter(y=>y.s===x.s).length;const f=n<2?0:(higher+(eq-1)/2)/(n-1);x.t=f<.15?0:f<.35?1:f<.55?2:f<.75?3:f<.9?4:5});
-  return{q:P.q,c:P.c,u:P.u,list}});
+  tierUp(list);
+  return{q:P.q,c:P.c,u:P.u,h:P.h,list}});
+// Rarity tiers by percentile within the prompt. Before enough plays: the estimate (x.s). After: blended with how often players actually give each answer.
+function tierUp(list,g){const n=list.length;const pct=key=>{const v=list.map(key);return list.map((x,i)=>{const higher=v.filter(y=>y>v[i]).length,eq=v.filter(y=>y===v[i]).length;return n<2?0:(higher+(eq-1)/2)/(n-1)})};
+  const est=pct(x=>x.s);let f=est;
+  if(g&&g.n>=GMIN){const w=g.n/(g.n+GHALF);const obs=pct(x=>(g.c[x.label]||0)/g.n+x.s*1e-9);f=est.map((e,i)=>(1-w)*e+w*obs[i])}
+  list.forEach((x,i)=>{x.t=f[i]<.15?0:f[i]<.35?1:f[i]<.55?2:f[i]<.75?3:f[i]<.9?4:5})}
 function lev(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;
   for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1),i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]?d[i-2][j-2]+1:99);return d[a.length][b.length]}
 function find(list,input){const v=norm(input);if(!v)return null;const best=a=>a.sort((x,y)=>x.t-y.t)[0]||null;
@@ -432,11 +437,13 @@ function home(){if(typeof dStop==='function'&&dCode)dStop();clearInterval(timer)
   nm.onkeydown=e=>{if(e.key==='Enter'&&save())start(true)};
   $('daily').onclick=()=>{if(save())start(true)};$('rand').onclick=()=>{if(save())start(false)};$('lb').onclick=()=>leaderboard('day');$('duel').onclick=()=>{if(save())duelMenu()};$('how').onclick=help}
 const fmtDay=d=>{const t=String(d);return new Date(Date.UTC(+t.slice(0,4),+t.slice(4,6)-1,+t.slice(6))).toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
+const NEWROT=6,OLDW=['champ','kit','game','champ','kit','lore','champ'],WA=['champ','kit','lore','game','champ','lore','kit'],WB=['lore','skin','champ','kit','lore','game','champ'];
 const hashStr=t=>{let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
 function pickQs(daily,r){const sh=(a,rr)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rr()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-  const wild=['champ','kit','game','champ','kit','lore','champ'][(daily?dayNo():Math.floor(r()*7))%7];const CATS=[['champ',1],['kit',1],['skin',1],['lore',1],['pro',1],['game',1]].map(([c,n])=>[c,c===wild?n+1:n]);let seen=[];try{seen=JSON.parse(store.get('lk-seen')||'[]')}catch(e){}
-  const out=[];for(const [c,n] of CATS){const list=DATA.filter(d=>d.c===c);
-    if(daily){const order=sh(list,rng(hashStr('minion-'+c)));const st=((dayNo()-1)*n)%order.length;for(let j=0;j<n;j++)out.push(order[(st+j)%order.length])}
+  const mix=(d,old)=>{if(old){const m={champ:1,kit:1,skin:1,lore:1,pro:1,game:1};m[OLDW[d%7]]++;return m}const m={champ:1,kit:1,skin:1,pro:1,game:1,lore:0};for(const w of [WA[d%7],WB[d%7]])m[w]++;return m};
+  const dn=daily?dayNo():Math.floor(r()*7),old=daily&&dn<=NEWROT;const CATS=Object.entries(mix(dn,old)).filter(x=>x[1]>0);let seen=[];try{seen=JSON.parse(store.get('lk-seen')||'[]')}catch(e){}
+  const out=[];for(const [c,n] of CATS){const list=DATA.slice(0,old?137:DATA.length).filter(d=>d.c===c&&(old||!d.h));
+    if(daily){const order=sh(list,rng(hashStr('minion-'+c)));let st=0;if(old)st=((dn-1)*n)%order.length;else for(let d=NEWROT+1;d<dn;d++)st+=mix(d)[c];for(let j=0;j<n;j++)out.push(order[(st+j)%order.length])}
     else{const fresh=list.filter(d=>!seen.includes(d.q));out.push(...sh(fresh.length>=n?fresh:list,r).slice(0,n))}}
   if(!daily)store.set('lk-seen',JSON.stringify([...out.map(d=>d.q),...seen].slice(0,70)));
   return sh(out,r)}
@@ -468,7 +475,7 @@ function ask(){hud();const q=G.qs[G.i];const end=Date.now()+25000;
     hint.className='hint err';hint.textContent=isChamp(v)&&['champ','kit','skin'].includes(q.c)?`${v} is a champion, but doesn’t fit this prompt.`:`Not a valid answer here.`;
     const nb=near(v);if(nb){dym.hidden=false;dym.innerHTML=`Did you mean <button type="button" id="dmb">${esc(nb.label)}</button>?`;$('dmb').onclick=()=>{clearInterval(timer);resolve(nb)}}else dym.hidden=true;inp.select()};
   $('f').onsubmit=e=>{e.preventDefault();submit()}}
-async function resolve(hit){const q=G.qs[G.i];const t=hit?TIERS[hit.t]:null;G.res.push({q:q.q,a:hit?hit.label:'—',t:hit?hit.t:-1,p:t?t.p:0});
+async function resolve(hit){const q=G.qs[G.i];try{fetch(GAPI,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({q:q.q,a:hit?hit.label:''}),keepalive:true}).catch(()=>{})}catch(e){}const t=hit?TIERS[hit.t]:null;G.res.push({q:q.q,a:hit?hit.label:'—',t:hit?hit.t:-1,p:t?t.p:0});
   const sorted=q.list.slice().sort((a,b)=>b.s-a.s),top=sorted[0];
   const deep=q.list.filter(x=>x!==hit).sort((a,b)=>a.s-b.s).slice(0,3).map(x=>`<b>${esc(x.label)}</b>${x.own?` (${esc(x.own)})`:''}`).join(', ');
   const unit=q.c==='pro'?'Worlds appearances':q.c==='game'?'wiki mentions':q.q.startsWith('Name a skin line')?'skins in the line':'lore mentions';
@@ -514,7 +521,8 @@ addEventListener('resize',()=>{if(G&&stage<STR.length)setCam(camFor(STR[stage].x
 /* ---------- DUEL MODE ---------- */
 const DAPI='/api/duel',LIVES=3,DBONUS=[0,1,2,3,5,7];
 const myId=(()=>{let v=store.get('lk-id');if(!v){v=Math.random().toString(36).slice(2,12)+Date.now().toString(36);store.set('lk-id',v)}return v})();
-const DPOOL=DATA.map((d,i)=>d.list.length>=15?i:-1).filter(i=>i>=0);
+fetch(GAPI,{cache:'no-store'}).then(r=>r.json()).then(j=>{const G2=j&&j.prompts||{};for(const d of DATA){const g=G2[d.q];if(g)tierUp(d.list,g)}}).catch(()=>{});
+const DPOOL=DATA.map((d,i)=>d.list.length>=15&&!d.h?i:-1).filter(i=>i>=0);
 let DS=null,dCode='',dPoll=null,dTick=null,dSeenEv=0,dSentTo=-1,dLastRound=0,dRenderedKey='';
 const dMe=()=>DS?DS.players.findIndex(p=>p.id===myId):-1;
 const dLeft=()=>DS?(DS.deadline-DS.skew)-Date.now():0;
