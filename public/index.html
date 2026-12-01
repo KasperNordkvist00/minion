@@ -179,7 +179,7 @@ const DATA=KD.prompts.map(P=>{
   if(P.c==='lore')list.forEach(x=>{if(x.label.includes(' '))x.keys.push(...x.label.split(/[\s,]+/).filter(t=>t.length>=4&&!STOP.has(t.toLowerCase())&&!CHN.has(norm(t))))});
   if(P.c==='pro'||P.c==='game')list.forEach(x=>{if(x.label.includes(' / '))x.keys.push(...x.label.split(' / '))});
   tierUp(list);
-  return{q:P.q,c:P.c,u:P.u,h:P.h,list}});
+  return{q:P.q,c:P.c,u:P.u,h:P.h,from:P.from,list}});
 // Rarity tiers by percentile within the prompt. Before enough plays: the estimate (x.s). After: blended with how often players actually give each answer.
 function tierUp(list,g){const n=list.length;const pct=key=>{const v=list.map(key);return list.map((x,i)=>{const higher=v.filter(y=>y>v[i]).length,eq=v.filter(y=>y===v[i]).length;return n<2?0:(higher+(eq-1)/2)/(n-1)})};
   const est=pct(x=>x.s);let f=est;
@@ -442,12 +442,12 @@ const hashStr=t=>{let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0
 function pickQs(daily,r){const sh=(a,rr)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rr()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
   const mix=(d,old)=>{if(old){const m={champ:1,kit:1,skin:1,lore:1,pro:1,game:1};m[OLDW[d%7]]++;return m}const m={champ:1,kit:1,skin:1,pro:1,game:1,lore:0};for(const w of [WA[d%7],WB[d%7]])m[w]++;return m};
   const dn=daily?dayNo():Math.floor(r()*7),old=daily&&dn<=NEWROT;const CATS=Object.entries(mix(dn,old)).filter(x=>x[1]>0);let seen=[];try{seen=JSON.parse(store.get('lk-seen')||'[]')}catch(e){}
-  const out=[];for(const [c,n] of CATS){const list=DATA.slice(0,old?137:DATA.length).filter(d=>d.c===c&&(old||!d.h));
+  const out=[];for(const [c,n] of CATS){const list=DATA.slice(0,old?137:DATA.length).filter(d=>d.c===c&&(old||!d.h)&&d.list.length&&!(daily&&d.from>dn));
     if(daily){const order=sh(list,rng(hashStr('minion-'+c)));let st=0;if(old)st=((dn-1)*n)%order.length;else for(let d=NEWROT+1;d<dn;d++)st+=mix(d)[c];for(let j=0;j<n;j++)out.push(order[(st+j)%order.length])}
     else{const fresh=list.filter(d=>!seen.includes(d.q));out.push(...sh(fresh.length>=n?fresh:list,r).slice(0,n))}}
   if(!daily)store.set('lk-seen',JSON.stringify([...out.map(d=>d.q),...seen].slice(0,70)));
   return sh(out,r)}
-function start(daily){moodI=-1;setMood(0);stopAmbient();clearInterval(cdT);const r=rng(daily?+today():Math.floor(Math.random()*1e9));
+async function start(daily){await Promise.race([SKINP,new Promise(r=>setTimeout(r,4000))]);moodI=-1;setMood(0);stopAmbient();clearInterval(cdT);const r=rng(daily?+today():Math.floor(Math.random()*1e9));
   G={daily,ranked:daily&&!played(),qs:pickQs(daily,r),i:0,res:[]};stage=0;resetLane();document.body.classList.add('playing');hud();
   tween(900,k=>setCam(camFor(STR[0].x)*ease(k))).then(ask)}
 function ask(){hud();const q=G.qs[G.i];const end=Date.now()+25000;
@@ -521,7 +521,13 @@ addEventListener('resize',()=>{if(G&&stage<STR.length)setCam(camFor(STR[stage].x
 /* ---------- DUEL MODE ---------- */
 const DAPI='/api/duel',LIVES=3,DBONUS=[0,1,2,3,5,7];
 const myId=(()=>{let v=store.get('lk-id');if(!v){v=Math.random().toString(36).slice(2,12)+Date.now().toString(36);store.set('lk-id',v)}return v})();
-fetch(GAPI,{cache:'no-store'}).then(r=>r.json()).then(j=>{const G2=j&&j.prompts||{};for(const d of DATA){const g=G2[d.q];if(g)tierUp(d.list,g)}}).catch(()=>{});
+let GU={};fetch(GAPI,{cache:'no-store'}).then(r=>r.json()).then(j=>{GU=j&&j.prompts||{};for(const d of DATA){const g=GU[d.q];if(g&&d.list.length)tierUp(d.list,g)}}).catch(()=>{});
+// "Name a skin": every skin in the game, loaded from /api/skins. Fame = champion popularity × skin tier, newer and non-legacy skins a bit more known.
+const TWS=[1,1.2,1.5,2.5,3,4];
+const SKINP=fetch('/api/skins').then(r=>r.json()).then(j=>{const d=DATA.find(d=>d.u==='skins');if(!d||!j||!Array.isArray(j.skins))return;
+  d.list=j.skins.map(([n,c,t,L,num])=>{const keys=[n];if(n.endsWith(' '+c))keys.push(c+' '+n.slice(0,-c.length-1));
+    return{label:n,own:c,keys,s:Math.round(250*Math.pow((KD.fam[c]||300)/1000,1.3)*(TWS[t]||1)*(L?.75:1)*(.75+.5*Math.min(num,70)/70))}});
+  tierUp(d.list,GU[d.q]);const have=new Set(VOCAB.map(norm));for(const x of d.list)if(!have.has(norm(x.label)))VOCAB.push(x.label)}).catch(()=>{});
 const DPOOL=DATA.map((d,i)=>d.list.length>=15&&!d.h?i:-1).filter(i=>i>=0);
 let DS=null,dCode='',dPoll=null,dTick=null,dSeenEv=0,dSentTo=-1,dLastRound=0,dRenderedKey='';
 const dMe=()=>DS?DS.players.findIndex(p=>p.id===myId):-1;
